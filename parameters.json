@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "type": "ai-action",
+  "info": {
+    "name": "OpenAI Egg Labeler",
+    "description": "Suggests bounding boxes for cracked and intact eggs on real photos using an OpenAI vision model. Review and correct them in Studio.",
+    "operatesOn": ["images_object_detection"]
+  },
+  "parameters": [
+    {
+      "name": "OpenAI API key",
+      "type": "secret",
+      "param": "OPENAI_API_KEY",
+      "value": "",
+      "help": "Your OpenAI API key"
+    },
+    {
+      "name": "Vision model",
+      "type": "string",
+      "param": "vision-model",
+      "value": "gpt-5.4",
+      "help": "OpenAI model ID that finds the eggs and checks each shell for cracks. One paid call per sample."
+    },
+    {
+      "name": "Cracked label",
+      "type": "string",
+      "param": "label-cracked",
+      "value": "Cracked",
+      "help": "Label for cracked eggs (use the same label as your synthetic data)"
+    },
+    {
+      "name": "Intact label",
+      "type": "string",
+      "param": "label-intact",
+      "value": "Intact",
+      "help": "Label for intact eggs (use the same label as your synthetic data)"
+    },
+    {
+      "name": "Existing boxes",
+      "type": "select",
+      "param": "existing-boxes",
+      "value": "replace",
+      "valid": [
+        { "label": "Replace them", "value": "replace" },
+        { "label": "Keep them, only add eggs they miss", "value": "keep" },
+        { "label": "Skip samples that already have boxes", "value": "skip" }
+      ],
+      "help": "What to do with samples that already have bounding boxes"
+    },
+    {
+      "name": "Extra guidance",
+      "type": "string",
+      "param": "hint",
+      "multiline": true,
+      "optional": true,
+      "value": "",
+      "help": "Optional. Extra instructions for the vision model, for example: 'Eggs with dirt on the shell are intact.'"
+    }
+  ]
+}
