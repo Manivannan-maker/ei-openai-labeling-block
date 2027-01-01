@@ -64,7 +64,7 @@ flowchart LR
 
 ## How it works
 
-The block diagram is in [Step B2 of the write-up](https://www.hackster.io/manivannan/egg-crack-detection-with-a-synthetic-data-generator-522f7c).
+![How the AI labeling block works](docs/hackster/figure-01.jpg)
 
 When you run a label action in Studio, the work happens in three places:
 
@@ -74,7 +74,7 @@ When you run a label action in Studio, the work happens in three places:
 
 The block then cleans up the answer:
 
-- drops eggs cut off by the photo edge (unless **Cut-off eggs** is set to label them; a large egg filling most of a close-up is always labeled);
+- drops boxes too small to be an egg and keeps every box inside the image;
 - applies the **Existing boxes** rule: replace them, keep them and add only missing eggs, or skip the sample;
 - maps the result to your exact label names (`Cracked` / `Intact`).
 
@@ -109,7 +109,6 @@ These are the fields shown in Studio, from `parameters.json`:
 | Cracked label | `label-cracked` | string | `Cracked` | Must match the labels in your other data exactly |
 | Intact label | `label-intact` | string | `Intact` | Must match the labels in your other data exactly |
 | Existing boxes | `existing-boxes` | select | `replace` | `replace` them, `keep` them and only add eggs they miss, or `skip` samples that already have boxes |
-| Cut-off eggs | `partial-eggs` | select | `skip` | `skip` eggs cut off by the photo edge, or `label` them too |
 | Extra guidance | `hint` | string, multi-line, optional | empty | Extra instructions for the vision model |
 
 ## Run it locally
@@ -144,7 +143,7 @@ node --env-file=.env index.js \
   --data-ids-file ids.json \
   --vision-model gpt-5.4 \
   --label-cracked Cracked --label-intact Intact \
-  --existing-boxes replace --partial-eggs skip
+  --existing-boxes replace
 ```
 
 Open the samples in Studio and check the boxes.
@@ -172,7 +171,7 @@ docker run --rm --env-file .env \
   --data-ids-file ids.json \
   --vision-model gpt-5.4 \
   --label-cracked Cracked --label-intact Intact \
-  --existing-boxes skip --partial-eggs skip
+  --existing-boxes skip
 ```
 
 ## Deploy to Edge Impulse
@@ -221,7 +220,6 @@ edge-impulse-blocks push
 | Vision model | `gpt-5.4` |
 | Cracked / Intact label | `Cracked` / `Intact` (must match your other projects exactly) |
 | Existing boxes | **Replace them**, or **Skip** to protect labels you already trust and save API calls |
-| Cut-off eggs | **Skip them** |
 | Extra guidance | see below |
 
 Extra guidance used in this project:
@@ -235,7 +233,7 @@ Ignore the cardboard tray; label only the egg.
 
 5. Set **Run AI labeling on** (for example **All data**), then click **Label preview data** and check the suggestions.
 
-Screenshots of the setup and preview are in [Step B5 of the write-up](https://www.hackster.io/manivannan/egg-crack-detection-with-a-synthetic-data-generator-522f7c).
+![AI labeling block configuration and preview in Studio](docs/hackster/figure-02.jpg)
 
 In the preview, the model boxed broken shells as **Cracked** (IMG_0673, IMG_0687, IMG_0657) and a clean brown egg as **Intact** (IMG_0649). The boxes fit the egg closely, and the ink stamps were not mistaken for cracks.
 
@@ -254,7 +252,9 @@ Project B uses **the same impulse as Project A**, so the two can be compared fai
 | Model | MobileNetV2 SSD FPN-Lite 320×320 |
 | Training | CPU, 100 cycles, learning rate 0.05 |
 
-Training screenshots are in [Step B7 of the write-up](https://www.hackster.io/manivannan/egg-crack-detection-with-a-synthetic-data-generator-522f7c).
+![Impulse with 320x320 input, Image block and Object Detection block](https://raw.githubusercontent.com/Manivannan-maker/ei-openai-synthetic-eggs/main/docs/hackster/figure-04.jpg)
+
+![Training settings and validation results](docs/hackster/figure-03.jpg)
 
 On the validation set, the quantized (int8) model reached **mAP@50 = 0.70**. The validation set is small (20% of the training data), so these numbers move between runs; turning **Data augmentation** on makes them steadier.
 
@@ -270,7 +270,7 @@ On the validation set, the quantized (int8) model reached **mAP@50 = 0.70**. The
 | Accuracy (legacy) | 73.33% |
 | Real cracked eggs detected | 8 of 11 |
 
-Model testing screenshots are in [Step B8 of the write-up](https://www.hackster.io/manivannan/egg-crack-detection-with-a-synthetic-data-generator-522f7c).
+![Model testing results](docs/hackster/figure-04.jpg)
 
 Most test samples are classified correctly with 80–100% precision. The weakest result was IMG_0700, a cracked egg scored at only 30%; open it with **⋮ → Show classification** to see whether the crack is very faint or the label needs fixing.
 
@@ -282,13 +282,17 @@ Deployment is the same as Project A:
 2. Use the **Egg Crack Monitor** Arduino App Lab app from [ei-openai-synthetic-eggs/App-Brick-arduinoQ](https://github.com/Manivannan-maker/ei-openai-synthetic-eggs/tree/main/App-Brick-arduinoQ): put the `.eim` in its `Eim_Model` folder as `egg-crack.eim`, zip it again and import it in App Lab.
 3. Run the app and open `http://<board-ip>:7000` for the live camera view, cracked-egg alerts and egg counters.
 
+![A real intact egg detected on the Arduino UNO Q](https://raw.githubusercontent.com/Manivannan-maker/ei-openai-synthetic-eggs/main/docs/hackster/figure-10.jpg)
+
+![A real cracked egg detected on the Arduino UNO Q](https://raw.githubusercontent.com/Manivannan-maker/ei-openai-synthetic-eggs/main/docs/hackster/figure-11.jpg)
+
 Hardware connections (Arduino UNO Q, USB-C hub, webcam, power supply):
 
 ![Egg Crack Monitor system schematic](https://hackster.imgix.net/uploads/attachments/2046997/egg-crack-monitor-schematic_TVcnzuZ4JW.svg)
 
 ## Results: Project A vs Project B
 
-The full comparison, with charts and tables, is in [Part 3 of the write-up](https://www.hackster.io/manivannan/egg-crack-detection-with-a-synthetic-data-generator-522f7c).
+![Model testing results, Project A vs Project B](docs/hackster/figure-05.jpg)
 
 - **Project B is slightly ahead on the main test metrics:** mAP@50 0.76 vs 0.72, precision 71.0% vs 68.3% and recall 0.73 vs 0.70. It learned from real cracks, so it handles real damage (thick lines, dents, missing shell) a little better.
 - **Project A draws tighter boxes:** mAP@75 0.71 vs 0.64, because its labels come straight from the generator.
@@ -298,15 +302,15 @@ The full comparison, with charts and tables, is in [Part 3 of the write-up](http
 
 ## Project files
 
-> Check these names against the repository and adjust them if yours differ.
-
 | File | Purpose |
 |---|---|
 | `index.js` | Entry point: reads `--data-ids-file` and the form fields, fetches each image, calls OpenAI, filters the boxes and writes them (proposed in preview, saved in a full run). |
+| `detector.js` | Sends each image to the OpenAI vision model and turns its JSON answer into bounding boxes. |
 | `parameters.json` | Block definition: `"type": "ai-action"`, `operatesOn`, and the form fields shown in Studio. |
 | `package.json`, `package-lock.json` | Node.js project and exact dependency versions. |
 | `Dockerfile` | Container image for the block (`node:20`, `npm install`, `ENTRYPOINT ["node", "index.js"]`). |
 | `.dockerignore`, `.gitignore` | Keep `.env`, `node_modules`, `output` and `.git` out of the image and the repo. |
+| `docs/hackster/` | Figures from the Hackster write-up, used in this README. |
 
 ## Troubleshooting
 
